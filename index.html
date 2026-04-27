@@ -1,0 +1,974 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSI - Department Agenda Planner</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --purple: #6c63ff;
+            --purple-dark: #4f46e5;
+            --cyan: #00c6ff;
+            --bg-deep: #0c0c1e;
+            --bg-card: #141430;
+            --bg-sidebar: #101028;
+            --bg-input: #1a1a40;
+            --text-primary: #f0eeff;
+            --text-secondary: #b8b6d4;
+            --text-muted: #8886a8;
+            --border: rgba(108, 99, 255, .18);
+            --glow-purple: rgba(108, 99, 255, .35);
+            --glow-cyan: rgba(0, 198, 255, .25);
+        }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 600px 400px at 20% 20%, rgba(108, 99, 255, .06) 0%, transparent 70%),
+                radial-gradient(ellipse 500px 500px at 80% 60%, rgba(0, 198, 255, .04) 0%, transparent 70%),
+                radial-gradient(ellipse 400px 300px at 50% 90%, rgba(108, 99, 255, .05) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+            animation: bgPulse 12s ease-in-out infinite alternate;
+        }
+        @keyframes bgPulse {
+            0% { opacity: .6; }
+            100% { opacity: 1; }
+        }
+
+        /* Hero */
+        .hero {
+            position: relative;
+            padding: 56px 40px 48px;
+            text-align: center;
+            overflow: hidden;
+            z-index: 1;
+            border-bottom: 1px solid var(--border);
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(10,10,30,.9) 0%, rgba(20,15,50,.85) 40%, rgba(45,27,78,.7) 70%, rgba(20,15,50,.9) 100%);
+            z-index: -2;
+        }
+        .hero::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle 300px at 30% 50%, rgba(108, 99, 255, .15) 0%, transparent 70%),
+                radial-gradient(circle 250px at 70% 30%, rgba(0, 198, 255, .1) 0%, transparent 60%);
+            pointer-events: none;
+            z-index: -1;
+            animation: heroGlow 8s ease-in-out infinite alternate;
+        }
+        @keyframes heroGlow {
+            0% { transform: scale(1); opacity: .7; }
+            100% { transform: scale(1.1); opacity: 1; }
+        }
+
+        .hero-particles {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: -1;
+        }
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            animation: float linear infinite;
+            opacity: 0;
+        }
+        @keyframes float {
+            0% { transform: translateY(100%) scale(0); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) scale(1); opacity: 0; }
+        }
+
+        .hero-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--purple), var(--cyan));
+            color: #fff;
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: 3.5px;
+            text-transform: uppercase;
+            padding: 6px 24px;
+            border-radius: 30px;
+            margin-bottom: 22px;
+            animation: fadeSlideDown .6s ease-out both;
+            box-shadow: 0 4px 20px rgba(108, 99, 255, .3);
+        }
+        .hero h1 {
+            font-size: 2.6rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #d4cfff 0%, #a9a0ff 30%, #00c6ff 70%, #c9c3ff 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 18px;
+            line-height: 1.2;
+            animation: fadeSlideDown .6s .1s ease-out both, shimmer 6s linear infinite;
+        }
+        @keyframes shimmer {
+            0% { background-position: 0% center; }
+            100% { background-position: 200% center; }
+        }
+        .hero p {
+            max-width: 700px;
+            margin: 0 auto;
+            font-size: 1.02rem;
+            line-height: 1.75;
+            color: #c0bed8;
+            animation: fadeSlideDown .6s .2s ease-out both;
+        }
+        .hero p strong { color: #e8e4ff; }
+
+        @keyframes fadeSlideDown {
+            from { opacity: 0; transform: translateY(-18px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Main Layout */
+        .main-layout {
+            display: flex;
+            max-width: 1280px;
+            margin: 0 auto;
+            min-height: calc(100vh - 200px);
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 310px;
+            min-width: 310px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            animation: slideInLeft .5s .3s ease-out both;
+        }
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .sidebar-title {
+            font-size: .72rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            padding: 24px 24px 16px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .meeting-list {
+            list-style: none;
+            flex: 1;
+            overflow-y: auto;
+            padding: 0 8px;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(108,99,255,.2) transparent;
+        }
+        .meeting-list::-webkit-scrollbar { width: 4px; }
+        .meeting-list::-webkit-scrollbar-track { background: transparent; }
+        .meeting-list::-webkit-scrollbar-thumb { background: rgba(108,99,255,.2); border-radius: 4px; }
+
+        .meeting-list-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 16px;
+            margin-bottom: 2px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all .25s cubic-bezier(.4,0,.2,1);
+            position: relative;
+            overflow: hidden;
+        }
+        .meeting-list-item::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(108,99,255,.08), rgba(0,198,255,.04));
+            opacity: 0;
+            transition: opacity .25s;
+            border-radius: 12px;
+        }
+        .meeting-list-item:hover::before { opacity: 1; }
+        .meeting-list-item:hover { transform: translateX(4px); }
+        .meeting-list-item.selected {
+            background: linear-gradient(135deg, rgba(108,99,255,.15), rgba(0,198,255,.06));
+            box-shadow: inset 3px 0 0 var(--purple), 0 2px 12px rgba(108,99,255,.08);
+        }
+        .meeting-list-item.selected::before { opacity: 0; }
+
+        .meeting-list-date {
+            width: 44px;
+            height: 48px;
+            background: linear-gradient(135deg, rgba(108,99,255,.15), rgba(108,99,255,.05));
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all .25s;
+        }
+        .meeting-list-item.selected .meeting-list-date {
+            background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+            box-shadow: 0 4px 15px rgba(108,99,255,.3);
+        }
+        .meeting-list-month {
+            font-size: .6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--purple);
+            line-height: 1;
+        }
+        .meeting-list-item.selected .meeting-list-month { color: rgba(255,255,255,.85); }
+        .meeting-list-day {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+        .meeting-list-item.selected .meeting-list-day { color: #fff; }
+
+        .meeting-list-info { flex: 1; min-width: 0; }
+        .meeting-list-title {
+            font-size: .85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .meeting-list-sub {
+            font-size: .74rem;
+            color: #a8a6c4;
+            margin-top: 2px;
+        }
+        .meeting-list-slots {
+            font-size: .7rem;
+            color: #aaa8c6;
+            margin-top: 4px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .dot {
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .dot.green { background: #22c55e; box-shadow: 0 0 6px rgba(34,197,94,.4); }
+        .dot.orange { background: #f59e0b; box-shadow: 0 0 6px rgba(245,158,11,.4); }
+        .dot.red { background: #ef4444; box-shadow: 0 0 6px rgba(239,68,68,.4); }
+
+        .sidebar-footer {
+            padding: 16px;
+            border-top: 1px solid var(--border);
+        }
+        .sidebar-footer .btn-show-more { width: 100%; }
+
+        /* Agenda Panel */
+        .agenda-panel {
+            flex: 1;
+            padding: 32px 40px 60px;
+            overflow-y: auto;
+            animation: fadeIn .5s .4s ease-out both;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .agenda-header {
+            margin-bottom: 28px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border);
+            animation: fadeSlideUp .4s ease-out both;
+        }
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .agenda-header-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+        .agenda-header-sub {
+            font-size: .87rem;
+            color: #b0aed0;
+        }
+
+        /* Agenda Sections */
+        .agenda-section-title {
+            font-size: .68rem;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            text-transform: uppercase;
+            color: var(--purple);
+            margin: 28px 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .agenda-section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, var(--border), transparent);
+        }
+
+        /* Agenda Items */
+        .agenda-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 16px 18px;
+            background: rgba(255,255,255,.03);
+            border: 1px solid rgba(255,255,255,.07);
+            border-radius: 14px;
+            margin-bottom: 10px;
+            transition: all .3s cubic-bezier(.4,0,.2,1);
+            animation: itemSlideIn .35s ease-out both;
+            backdrop-filter: blur(8px);
+        }
+        .agenda-item:hover {
+            background: rgba(255,255,255,.03);
+            border-color: rgba(108,99,255,.15);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,.15);
+        }
+        @keyframes itemSlideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .agenda-item.fixed { border-left: 3px solid var(--purple); }
+        .agenda-item.custom {
+            border-left: 3px solid var(--cyan);
+            position: relative;
+        }
+        .agenda-item .time-badge {
+            min-width: 56px;
+            text-align: center;
+            font-size: .7rem;
+            font-weight: 700;
+            color: var(--purple);
+            background: rgba(108,99,255,.08);
+            padding: 5px 10px;
+            border-radius: 8px;
+            margin-top: 2px;
+            letter-spacing: .5px;
+        }
+        .agenda-item.custom .time-badge {
+            color: var(--cyan);
+            background: rgba(0,198,255,.08);
+        }
+        .agenda-item .item-content { flex: 1; }
+        .agenda-item .item-title {
+            font-weight: 600;
+            font-size: .94rem;
+            color: #eeecff;
+        }
+        .agenda-item .item-desc {
+            font-size: .84rem;
+            color: #c0bed6;
+            margin-top: 5px;
+            line-height: 1.55;
+        }
+        .agenda-item .item-link { margin-top: 7px; }
+        .agenda-item .item-link a {
+            font-size: .78rem;
+            color: var(--cyan);
+            text-decoration: none;
+            transition: all .2s;
+        }
+        .agenda-item .item-link a:hover {
+            color: #5ddbff;
+            text-shadow: 0 0 8px rgba(0,198,255,.3);
+        }
+        .agenda-item .item-owner {
+            font-size: .74rem;
+            color: #a9a0ff;
+            margin-top: 6px;
+            font-weight: 600;
+        }
+        .remove-btn {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 6px;
+            border-radius: 8px;
+            transition: all .25s;
+            flex-shrink: 0;
+        }
+        .remove-btn:hover {
+            background: rgba(239, 68, 68, .12);
+            color: #ef4444;
+            transform: scale(1.1);
+        }
+
+        /* Add Form */
+        .add-form {
+            margin-top: 24px;
+            padding: 24px;
+            background: rgba(108, 99, 255, .03);
+            border: 1px dashed rgba(108, 99, 255, .18);
+            border-radius: 16px;
+            transition: all .3s;
+            animation: fadeSlideUp .4s .2s ease-out both;
+        }
+        .add-form:hover {
+            border-color: rgba(108, 99, 255, .3);
+            background: rgba(108, 99, 255, .05);
+        }
+        .add-form h4 {
+            font-size: .85rem;
+            color: #a9a0ff;
+            margin-bottom: 18px;
+            font-weight: 600;
+        }
+        .form-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .form-row input, .form-row textarea {
+            flex: 1;
+            min-width: 200px;
+            background: var(--bg-input);
+            border: 1px solid rgba(108, 99, 255, .22);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: #f0eeff;
+            font-size: .88rem;
+            font-family: inherit;
+            outline: none;
+            transition: all .3s cubic-bezier(.4,0,.2,1);
+        }
+        .form-row input::placeholder, .form-row textarea::placeholder { color: #7a78a0; }
+        .form-row input:focus, .form-row textarea:focus {
+            border-color: var(--purple);
+            box-shadow: 0 0 0 3px rgba(108,99,255,.1), 0 4px 15px rgba(108,99,255,.08);
+            background: rgba(22,22,54,.9);
+        }
+        .form-row textarea { resize: vertical; min-height: 70px; }
+
+        .btn-add {
+            background: linear-gradient(135deg, var(--purple), var(--purple-dark));
+            color: #fff;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: .88rem;
+            cursor: pointer;
+            transition: all .3s cubic-bezier(.4,0,.2,1);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-add::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent, rgba(255,255,255,.1), transparent);
+            transform: translateX(-100%);
+            transition: transform .5s;
+        }
+        .btn-add:hover::before { transform: translateX(100%); }
+        .btn-add:hover {
+            box-shadow: 0 6px 25px rgba(108,99,255,.35);
+            transform: translateY(-2px);
+        }
+        .btn-add:active { transform: translateY(0) scale(.98); }
+        .btn-add:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Full notice */
+        .full-notice {
+            margin-top: 24px;
+            padding: 20px 24px;
+            background: rgba(245, 158, 11, .06);
+            border: 1px solid rgba(245, 158, 11, .15);
+            border-radius: 14px;
+            color: #f59e0b;
+            font-size: .88rem;
+            animation: fadeSlideUp .4s ease-out both;
+        }
+        .full-notice strong { color: #fbbf24; }
+        .full-notice .alt-meetings {
+            margin-top: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .alt-meeting-btn {
+            background: rgba(245, 158, 11, .08);
+            border: 1px solid rgba(245, 158, 11, .2);
+            color: #fbbf24;
+            padding: 8px 18px;
+            border-radius: 10px;
+            font-size: .82rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all .25s;
+            font-family: inherit;
+        }
+        .alt-meeting-btn:hover {
+            background: rgba(245, 158, 11, .16);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(245,158,11,.1);
+        }
+
+        /* Show More */
+        .btn-show-more {
+            background: rgba(108, 99, 255, .08);
+            border: 1px solid rgba(108, 99, 255, .2);
+            color: #a9a0ff;
+            padding: 11px 28px;
+            border-radius: 10px;
+            font-size: .82rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all .25s;
+            letter-spacing: .5px;
+        }
+        .btn-show-more:hover {
+            background: rgba(108, 99, 255, .16);
+            border-color: rgba(108, 99, 255, .35);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(108,99,255,.1);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: #22c55e;
+            color: #fff;
+            padding: 14px 28px;
+            border-radius: 12px;
+            font-size: .88rem;
+            font-weight: 600;
+            box-shadow: 0 10px 40px rgba(0,0,0,.35);
+            transform: translateY(120px) scale(.9);
+            opacity: 0;
+            transition: all .4s cubic-bezier(.34,1.56,.64,1);
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+        .toast.show {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .main-layout { flex-direction: column; }
+            .sidebar {
+                width: 100%;
+                min-width: 100%;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                max-height: 260px;
+            }
+            .meeting-list {
+                display: flex;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                overflow-y: hidden;
+                padding: 0 12px 12px;
+                gap: 8px;
+            }
+            .meeting-list-item {
+                flex-shrink: 0;
+                min-width: 160px;
+            }
+            .meeting-list-item:hover { transform: translateY(-2px); }
+            .sidebar-footer { padding: 10px 16px; }
+            .agenda-panel { padding: 24px 20px 40px; }
+        }
+        @media (max-width: 640px) {
+            .hero { padding: 36px 20px 32px; }
+            .hero h1 { font-size: 1.6rem; }
+            .hero p { font-size: .92rem; }
+            .agenda-header-title { font-size: 1.2rem; }
+            .form-row input, .form-row textarea { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="hero">
+    <div class="hero-particles" id="hero-particles"></div>
+    <div class="hero-badge">CSI - Corporate Service IT</div>
+    <h1>Become the Department of the Future</h1>
+    <p>
+        Together we build the <strong>processes of the future ERA</strong>.
+        With the active participation of each team member, we bring our department one step forward -
+        every meeting, every idea, every voice matters.
+        <strong>Let's shape what's next.</strong>
+    </p>
+</header>
+
+<div class="main-layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="agenda-panel" id="agenda-panel"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+    'use strict';
+
+    // Floating particles
+    (function initParticles() {
+        var container = document.getElementById('hero-particles');
+        var colors = ['rgba(108,99,255,.4)', 'rgba(0,198,255,.3)', 'rgba(108,99,255,.25)'];
+        for (var i = 0; i < 18; i++) {
+            var p = document.createElement('div');
+            p.className = 'particle';
+            var size = 2 + Math.random() * 4;
+            p.style.cssText =
+                'width:' + size + 'px;height:' + size + 'px;' +
+                'left:' + (Math.random() * 100) + '%;' +
+                'background:' + colors[i % colors.length] + ';' +
+                'animation-duration:' + (8 + Math.random() * 14) + 's;' +
+                'animation-delay:' + (Math.random() * 10) + 's;';
+            container.appendChild(p);
+        }
+    })();
+
+    // Persistence
+    var STORAGE_KEY = 'csit_agenda_items';
+    function loadItems() {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+        catch(e) { return {}; }
+    }
+    function saveItems(items) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    }
+
+    // Date helpers
+    function getFirstWednesday(year, month) {
+        var d = new Date(year, month, 1);
+        var day = d.getDay();
+        var diff = (3 - day + 7) % 7;
+        return new Date(year, month, 1 + diff);
+    }
+
+    function generateMeetings(count) {
+        var meetings = [];
+        var year = 2026, month = 4;
+        var idx = 0;
+        while (meetings.length < count) {
+            var date = getFirstWednesday(year, month);
+            meetings.push({ date: date, number: idx + 1 });
+            idx++;
+            month++;
+            if (month > 11) { month = 0; year++; }
+        }
+        return meetings;
+    }
+
+    var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+    function formatDate(d) {
+        return DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+    }
+
+    function dateKey(d) {
+        return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    }
+
+    // State
+    var visibleCount = 6;
+    var customItems = loadItems();
+
+    function getCustomItems(key) { return customItems[key] || []; }
+
+    function addCustomItem(key, item) {
+        if (!customItems[key]) customItems[key] = [];
+        customItems[key].push(item);
+        saveItems(customItems);
+    }
+
+    function removeCustomItem(key, idx) {
+        if (customItems[key]) {
+            customItems[key].splice(idx, 1);
+            if (customItems[key].length === 0) delete customItems[key];
+            saveItems(customItems);
+        }
+    }
+
+    // Rendering
+    var sidebar = document.getElementById('sidebar');
+    var agendaPanel = document.getElementById('agenda-panel');
+    var selectedMeetingIdx = 0;
+
+    function renderSidebar(meetings) {
+        var html = '<div class="sidebar-title">Upcoming Meetings</div><ul class="meeting-list">';
+        meetings.forEach(function(m, mi) {
+            var key = dateKey(m.date);
+            var items = getCustomItems(key);
+            var slotsUsed = items.length;
+            var slotsFree = 3 - slotsUsed;
+            var dotClass = 'green';
+            if (slotsFree === 1) dotClass = 'orange';
+            if (slotsFree === 0) dotClass = 'red';
+            var stagger = Math.min(mi, 8);
+            html += '<li class="meeting-list-item' + (mi === selectedMeetingIdx ? ' selected' : '') + '" onclick="selectMeeting(' + mi + ')" style="animation: itemSlideIn .35s ease-out both; animation-delay: ' + (stagger * .05) + 's;">' +
+                '<div class="meeting-list-date">' +
+                    '<span class="meeting-list-month">' + MONTHS[m.date.getMonth()] + '</span>' +
+                    '<span class="meeting-list-day">' + m.date.getDate() + '</span>' +
+                '</div>' +
+                '<div class="meeting-list-info">' +
+                    '<div class="meeting-list-title">Meeting #' + m.number + '</div>' +
+                    '<div class="meeting-list-sub">' + formatDate(m.date) + '</div>' +
+                    '<div class="meeting-list-slots"><span class="dot ' + dotClass + '"></span> ' + slotsFree + '/3 slots free</div>' +
+                '</div>' +
+            '</li>';
+        });
+        html += '</ul><div class="sidebar-footer"><button class="btn-show-more" onclick="showMoreMeetings()">Show More Meetings</button></div>';
+        sidebar.innerHTML = html;
+    }
+
+    function renderAgendaPanel(meeting, mi, meetings) {
+        var key = dateKey(meeting.date);
+        var items = getCustomItems(key);
+        var slotsUsed = items.length;
+        var slotsFree = 3 - slotsUsed;
+        var isFull = slotsFree <= 0;
+        var hasLarsUpdate = meeting.number % 2 === 1;
+
+        var html = '<div class="agenda-header">' +
+            '<div class="agenda-header-title">Meeting #' + meeting.number + ' \u2014 ' + formatDate(meeting.date) + '</div>' +
+            '<div class="agenda-header-sub">Monthly Department Meeting \u00B7 ' + slotsFree + '/3 open slots</div>' +
+        '</div>';
+
+        html += '<div class="agenda-section-title">Fixed Agenda</div>';
+        html += agendaFixed('Check-in', '10 min', 'Team check-in round \u2014 how is everyone doing?', 0);
+        if (hasLarsUpdate) {
+            html += agendaFixed('Update from Lars', '10 min', 'Leadership update & strategic alignment', 1);
+        }
+        html += agendaFixed('People and Hiring', '10 min', 'Hiring pipeline & people topics', hasLarsUpdate ? 2 : 1);
+
+        if (items.length > 0) {
+            html += '<div class="agenda-section-title">Team Agenda Items</div>';
+            items.forEach(function(item, ii) {
+                html += agendaCustom(item, key, ii);
+            });
+        }
+
+        if (!isFull) {
+            html += renderAddForm(key);
+        } else {
+            var altMeetings = meetings.filter(function(am, ai) {
+                if (ai <= mi) return false;
+                var ak = dateKey(am.date);
+                return (getCustomItems(ak).length) < 3;
+            });
+            html += renderFullNotice(altMeetings);
+        }
+
+        agendaPanel.innerHTML = html;
+    }
+
+    function render() {
+        var meetings = generateMeetings(visibleCount);
+        renderSidebar(meetings);
+        renderAgendaPanel(meetings[selectedMeetingIdx], selectedMeetingIdx, meetings);
+    }
+
+    function agendaFixed(title, time, desc, idx) {
+        return '<div class="agenda-item fixed" style="animation-delay: ' + (idx * .06) + 's">' +
+            '<div class="time-badge">' + time + '</div>' +
+            '<div class="item-content">' +
+                '<div class="item-title">' + escapeHtml(title) + '</div>' +
+                '<div class="item-desc">' + escapeHtml(desc) + '</div>' +
+            '</div>' +
+        '</div>';
+    }
+
+    function agendaCustom(item, key, idx) {
+        var slidesHtml = item.slidesUrl
+            ? '<div class="item-link"><a href="' + escapeAttr(item.slidesUrl) + '" target="_blank" rel="noopener noreferrer">\uD83D\uDCCE View Slides</a></div>'
+            : '<div class="item-link" style="color:#555;font-size:.78rem;">\uD83D\uDCCE Slides URL pending</div>';
+        var ownerHtml = item.owner ? '<div class="item-owner">Submitted by ' + escapeHtml(item.owner) + '</div>' : '';
+        return '<div class="agenda-item custom" style="animation-delay: ' + (idx * .06 + .1) + 's">' +
+            '<div class="time-badge">Topic</div>' +
+            '<div class="item-content">' +
+                '<div class="item-title">' + escapeHtml(item.title) + '</div>' +
+                '<div class="item-desc">' + escapeHtml(item.desc) + '</div>' +
+                slidesHtml +
+                ownerHtml +
+            '</div>' +
+            '<button class="remove-btn" onclick="removeItem(\'' + escapeAttr(key) + '\', ' + idx + ')" title="Remove item">\u2715</button>' +
+        '</div>';
+    }
+
+    function renderAddForm(key) {
+        return '<div class="add-form">' +
+            '<h4>\uFF0B Add Your Agenda Item</h4>' +
+            '<div class="form-row">' +
+                '<input type="text" id="title-' + key + '" placeholder="Topic title *" maxlength="100" />' +
+                '<input type="text" id="owner-' + key + '" placeholder="Your name *" maxlength="60" />' +
+            '</div>' +
+            '<div class="form-row">' +
+                '<textarea id="desc-' + key + '" placeholder="Short description of the topic *" maxlength="300"></textarea>' +
+            '</div>' +
+            '<div class="form-row">' +
+                '<input type="url" id="slides-' + key + '" placeholder="Slides URL (can be added later)" />' +
+            '</div>' +
+            '<button class="btn-add" onclick="addItem(\'' + escapeAttr(key) + '\')">Add to Agenda</button>' +
+        '</div>';
+    }
+
+    function renderFullNotice(altMeetings) {
+        var html = '<div class="full-notice">' +
+            '<strong>\u26A0 This meeting\'s agenda is full.</strong> ' +
+            'Please place your topic into one of the upcoming meetings with available slots.';
+        if (altMeetings.length > 0) {
+            html += '<div class="alt-meetings">';
+            altMeetings.forEach(function(am) {
+                var k = dateKey(am.date);
+                html += '<button class="alt-meeting-btn" onclick="jumpToMeeting(\'' + k + '\')">' +
+                    am.date.getDate() + ' ' + MONTHS[am.date.getMonth()] + ' ' + am.date.getFullYear() + ' (#' + am.number + ')' +
+                '</button>';
+            });
+            html += '</div>';
+        }
+        html += '</div>';
+        return html;
+    }
+
+    // Actions
+    window.selectMeeting = function (idx) {
+        selectedMeetingIdx = idx;
+        render();
+        requestAnimationFrame(function() {
+            var sel = document.querySelector('.meeting-list-item.selected');
+            if (sel) sel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+    };
+
+    window.addItem = function (key) {
+        var titleEl = document.getElementById('title-' + key);
+        var descEl = document.getElementById('desc-' + key);
+        var slidesEl = document.getElementById('slides-' + key);
+        var ownerEl = document.getElementById('owner-' + key);
+        var title = (titleEl.value || '').trim();
+        var desc = (descEl.value || '').trim();
+        var slidesUrl = (slidesEl.value || '').trim();
+        var owner = (ownerEl.value || '').trim();
+        if (!title) { titleEl.focus(); return showToast('Please enter a topic title.', '#ef4444'); }
+        if (!desc) { descEl.focus(); return showToast('Please enter a short description.', '#ef4444'); }
+        if (!owner) { ownerEl.focus(); return showToast('Please enter your name.', '#ef4444'); }
+        if (slidesUrl && !isValidUrl(slidesUrl)) {
+            slidesEl.focus();
+            return showToast('Please enter a valid URL.', '#ef4444');
+        }
+        addCustomItem(key, { title: title, desc: desc, slidesUrl: slidesUrl, owner: owner });
+        showToast('\u2713 Agenda item added!', '#22c55e');
+        render();
+    };
+
+    window.removeItem = function (key, idx) {
+        if (confirm('Remove this agenda item?')) {
+            removeCustomItem(key, idx);
+            render();
+            showToast('Item removed.', '#f59e0b');
+        }
+    };
+
+    window.jumpToMeeting = function (key) {
+        var meetings = generateMeetings(visibleCount);
+        var idx = meetings.findIndex(function(m) { return dateKey(m.date) === key; });
+        if (idx !== -1) {
+            selectedMeetingIdx = idx;
+            render();
+            requestAnimationFrame(function() {
+                var sel = document.querySelector('.meeting-list-item.selected');
+                if (sel) sel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        }
+    };
+
+    window.showMoreMeetings = function () {
+        visibleCount += 12;
+        render();
+    };
+
+    // Helpers
+    function escapeHtml(str) {
+        var d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
+
+    function escapeAttr(str) {
+        return str.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function isValidUrl(str) {
+        try { var u = new URL(str); return u.protocol === 'http:' || u.protocol === 'https:'; }
+        catch(e) { return false; }
+    }
+
+    var toastTimer;
+    function showToast(msg, color) {
+        var t = document.getElementById('toast');
+        t.textContent = msg;
+        t.style.background = color || '#22c55e';
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function() { t.classList.remove('show'); }, 2800);
+    }
+
+    // Init
+    render();
+})();
+</script>
+
+</body>
+</html>
